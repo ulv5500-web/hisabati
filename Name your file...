@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e3a8a">
+<title>محاسبي الذكي اليومي</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #f1f5f9; color: #0f172a; padding-bottom: 80px; }
+  header { background: #1e3a8a; color: #fff; padding: 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  .key-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; }
+  .container { padding: 12px; max-width: 600px; margin: auto; }
+  .ai-box { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(30,58,138,0.1); border: 2px solid #bfdbfe; }
+  .ai-box h3 { margin: 0 0 10px; color: #1e3a8a; font-size: 1rem; }
+  textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; font-size: 1rem; resize: none; background: #f8fafc; }
+  .media-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .m-btn { padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; font-weight: bold; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; color: #1e293b; }
+  .m-btn.recording { background: #fee2e2; border-color: #ef4444; color: #b91c1c; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.6; } }
+  .send-btn { width: 100%; margin-top: 10px; padding: 12px; border: none; border-radius: 10px; background: #1e3a8a; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
+  .send-btn:disabled { background: #94a3b8; }
+  .preview-img { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 8px; display: block; }
+  .tabs { display: flex; background: #fff; border-radius: 10px; overflow: hidden; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .tab { flex: 1; padding: 11px 4px; border: none; background: none; font-weight: bold; font-size: 0.85rem; color: #64748b; cursor: pointer; }
+  .tab.active { background: #1e3a8a; color: #fff; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .stat { background: #fff; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .stat span { display: block; font-size: 0.78rem; color: #64748b; }
+  .stat strong { font-size: 1.1rem; display: block; margin-top: 4px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .item-row { border-bottom: 1px solid #f1f5f9; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; }
+  .item-row:last-child { border-bottom: none; }
+  .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; }
+  .b-buy { background: #dbeafe; color: #1e40af; }
+  .b-exp { background: #fee2e2; color: #991b1b; }
+  .b-sell { background: #dcfce7; color: #166534; }
+  .hidden { display: none !important; }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+  .filter-bar input, .filter-bar select { padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; flex: 1; font-size: 0.9rem; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; padding: 16px; }
+  @media print { .ai-box, .tabs, .filter-bar, .no-print, header button { display: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🤖 محاسبي الذكي اليومي</h1>
+  <button class="key-btn" onclick="openKeyModal()">🔑 مفتاح الربط</button>
+</header>
+
+<div class="container">
+
+  <div class="ai-box">
+    <h3>📸 صوّر فاتورة أو 🎤 تكلم أو ✍️ اكتب العملية</h3>
+    <textarea id="ai-text" rows="2" placeholder="مثال: اشتريت 15 كيس شعير بـ 975 ريال، أو صرفت ديزل 80 ريال..."></textarea>
+    <img id="img-preview" class="preview-img hidden">
+    <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImage(event)">
+    <input type="file" id="gallery-input" accept="image/*" class="hidden" onchange="handleImage(event)">
+
+    <div class="media-btns">
+      <button class="m-btn" onclick="document.getElementById('camera-input').click()">📷 تصوير فاتورة</button>
+      <button class="m-btn" onclick="document.getElementById('gallery-input').click()">🖼️ من الاستوديو</button>
+      <button class="m-btn" id="mic-btn" style="grid-column: span 2;" onclick="toggleVoice()">🎤 اضغط وتكلم بصوتك</button>
+    </div>
+
+    <button class="send-btn" id="process-btn" onclick="processWithGemini()">✨ تحليل وتسجيل في الحسابات</button>
+    <div id="status-msg" style="font-size:0.85rem; margin-top:8px; text-align:center; color:#1e3a8a; font-weight:bold;"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('daily', this)">تقرير اليوم</button>
+    <button class="tab" onclick="switchTab('monthly', this)">التقرير الشهري</button>
+    <button class="tab" onclick="switchTab('backup', this)">النسخ والطباعة</button>
+  </div>
+
+  <div id="tab-daily">
+    <div class="filter-bar">
+      <input type="date" id="filter-date" onchange="render()">
+    </div>
+    <div class="summary-grid" id="daily-stats"></div>
+    <div class="card">
+      <h3 style="margin-top:0; font-size:0.95rem;">عمليات هذا اليوم</h3>
+      <div id="daily-list"></div>
+    </div>
+  </div>
+
+  <div id="tab-monthly" class="hidden">
+    <div class="filter-bar">
+      <input type="month" id="filter-month" onchange="render()">
+    </div>
+    <div class="summary-grid" id="monthly-stats"></div>
+    <div class="card">
+      <h3 style="margin-top:0; font-size:0.95rem;">جميع عمليات الشهر</h3>
+      <div id="monthly-list"></div>
+    </div>
+  </div>
+
+  <div id="tab-backup" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0;">التقارير والنسخ الاحتياطي</h3>
+      <button class="send-btn" style="background:#dc2626;" onclick="window.print()">🖨️ طباعة التقرير / حفظ PDF</button>
+      <button class="send-btn" style="background:#0f766e;" onclick="exportExcel()">📊 تصدير ملف Excel</button>
+      <button class="send-btn" style="background:#334155;" onclick="backupData()">💾 حفظ نسخة احتياطية كاملة</button>
+      <label style="display:block; margin-top:14px; font-weight:bold; font-size:0.9rem;">استعادة نسخة احتياطية سابقة:</label>
+      <input type="file" style="margin-top:6px;" onchange="restoreData(event)">
+    </div>
+  </div>
+
+</div>
+
+<div id="key-modal" class="modal hidden">
+  <div class="modal-box">
+    <h3 style="margin-top:0; color:#1e3a8a;">🔑 ربط مفتاح Gemini الذكي</h3>
+    <p style="font-size:0.85rem; color:#475569;">ألصق المفتاح الذي نسخته من Google AI Studio هنا (يُحفظ في جوالك فقط):</p>
+    <input type="text" id="api-key-input" placeholder="AIzaSy..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; direction:ltr;">
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button onclick="saveApiKey()" style="flex:1; padding:10px; background:#1e3a8a; color:#fff; border:none; border-radius:8px; font-weight:bold;">حفظ المفتاح</button>
+      <button onclick="document.getElementById('key-modal').classList.add('hidden')" style="flex:1; padding:10px; background:#e2e8f0; border:none; border-radius:8px; font-weight:bold;">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let records = JSON.parse(localStorage.getItem('smart_ledger_v1')) || [];
+  let apiKey = localStorage.getItem('gemini_api_key') || '';
+  let selectedImageBase64 = null;
+  let selectedImageMime = null;
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  document.getElementById('filter-date').value = todayStr;
+  document.getElementById('filter-month').value = todayStr.slice(0, 7);
+
+  if (!apiKey) {
+    setTimeout(() => openKeyModal(), 500);
+  }
+
+  function openKeyModal() {
+    document.getElementById('api-key-input').value = apiKey;
+    document.getElementById('key-modal').classList.remove('hidden');
+  }
+
+  function saveApiKey() {
+    apiKey = document.getElementById('api-key-input').value.trim();
+    localStorage.setItem('gemini_api_key', apiKey);
+    document.getElementById('key-modal').classList.add('hidden');
+    alert('تم حفظ مفتاح الربط بنجاح!');
+  }
+
+  function switchTab(name, btn) {
+    ['daily', 'monthly', 'backup'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    btn.classList.add('active');
+    render();
+  }
+
+  function handleImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    selectedImageMime = file.type;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const dataUrl = ev.target.result;
+      document.getElementById('img-preview').src = dataUrl;
+      document.getElementById('img-preview').classList.remove('hidden');
+      selectedImageBase64 = dataUrl.split(',')[1];
+    };
+    reader.readAsDataURL(file);
+  }
+
+  let recognition = null;
+  let isRecording = false;
+  function toggleVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) { alert('متصفحك لا يدعم الإدخال الصوتي المباشر، استخدم لوحة المفاتيح الصوتية.'); return; }
+    
+    if (isRecording) {
+      recognition.stop();
+      return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = 'ar-SA';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      isRecording = true;
+      const btn = document.getElementById('mic-btn');
+      btn.classList.add('recording');
+      btn.innerText = '🔴 جاري الاستماع... تكلم الآن';
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      const box = document.getElementById('ai-text');
+      box.value = (box.value ? box.value + ' ' : '') + transcript;
+    };
+
+    recognition.onend = () => {
+      isRecording = false;
+      const btn = document.getElementById('mic-btn');
+      btn.classList.remove('recording');
+      btn.innerText = '🎤 اضغط وتكلم بصوتك';
+    };
+
+    recognition.start();
+  }
+
+  async function processWithGemini() {
+    if (!apiKey) { openKeyModal(); return; }
+    const text = document.getElementById('ai-text').value.trim();
+    if (!text && !selectedImageBase64) {
+      alert('اكتب العملية أو صوّر الفاتورة أو تكلم أولاً');
+      return;
+    }
+
+    const btn = document.getElementById('process-btn');
+    const status = document.getElementById('status-msg');
+    btn.disabled = true;
+    status.innerText = '⏳ جاري قراءة وتحليل البيانات عبر الذكاء الاصطناعي...';
+
+    const prompt = `أنت محاسب ذكي. حلل النص أو صورة الفاتورة المرفقة واستخرج جميع العمليات المالية الموجودة فيها.
+    أعد النتيجة بصيغة JSON فقط بدون أي نص إضافي أو علامات markdown، بحيث تكون مصفوفة (Array) من الكائنات، كل كائن يحتوي على:
+    - "type": إما "مشتريات" (شراء بضاعة، مواشي، أعلاف، شعير، برسيم) أو "مصروفات" (ديزل، بنزين، صيانة، رواتب، علاج، فواتير) أو "مبيعات" (بيع، إيراد).
+    - "item": وصف مختصر وواضح للبند والكمية.
+    - "amount": المبلغ الإجمالي رقماً فقط (float).
+    - "date": التاريخ بصيغة YYYY-MM-DD (إذا لم يوجد تاريخ في الفاتورة أو النص استخدم تاريخ اليوم: ${todayStr}).
+    النص المدخل: ${text || 'استخرج البيانات من صورة الفاتورة المرفقة'}`;
+
+    const parts = [{ text: prompt }];
+    if (selectedImageBase64) {
+      parts.push({ inline_data: { mime_type: selectedImageMime, data: selectedImageBase64 } });
+    }
+
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts }] })
+      });
+
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+
+      let rawText = data.candidates[0].content.parts[0].text.trim();
+      rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+      const extracted = JSON.parse(rawText);
+
+      extracted.forEach(entry => {
+        records.unshift({
+          id: Date.now() + Math.random(),
+          type: entry.type || 'مصروفات',
+          item: entry.item || 'عملية مالية',
+          amount: parseFloat(entry.amount) || 0,
+          date: entry.date || todayStr
+        });
+      });
+
+      localStorage.setItem('smart_ledger_v1', JSON.stringify(records));
+      document.getElementById('ai-text').value = '';
+      document.getElementById('img-preview').classList.add('hidden');
+      selectedImageBase64 = null;
+      status.innerText = `✅ تم تسجيل ${extracted.length} عملية بنجاح!`;
+      render();
+    } catch (err) {
+      status.innerText = '❌ حدث خطأ: ' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function deleteRecord(id) {
+    if (!confirm('حذف هذا البند؟')) return;
+    records = records.filter(r => r.id !== id);
+    localStorage.setItem('smart_ledger_v1', JSON.stringify(records));
+    render();
+  }
+
+  function buildStatsAndList(filtered, statsId, listId) {
+    let buy = 0, exp = 0, sell = 0;
+    filtered.forEach(r => {
+      if (r.type === 'مشتريات') buy += r.amount;
+      else if (r.type === 'مبيعات') sell += r.amount;
+      else exp += r.amount;
+    });
+    const net = sell - (buy + exp);
+
+    document.getElementById(statsId).innerHTML = `
+      <div class="stat"><span>إجمالي المشتريات</span><strong style="color:#1e40af;">${buy.toFixed(1)} ريال</strong></div>
+      <div class="stat"><span>إجمالي المصروفات</span><strong style="color:#b91c1c;">${exp.toFixed(1)} ريال</strong></div>
+      <div class="stat"><span>إجمالي المبيعات</span><strong style="color:#15803d;">${sell.toFixed(1)} ريال</strong></div>
+      <div class="stat"><span>الصافي (مبيعات - تكاليف)</span><strong style="color:${net >= 0 ? '#15803d' : '#b91c1c'};">${net.toFixed(1)} ريال</strong></div>
+    `;
+
+    const listEl = document.getElementById(listId);
+    listEl.innerHTML = filtered.length === 0 ? '<div style="color:#64748b; text-align:center; padding:12px;">لا توجد عمليات مسجلة في هذه الفترة.</div>' : '';
+    filtered.forEach(r => {
+      const badgeClass = r.type === 'مشتريات' ? 'b-buy' : (r.type === 'مبيعات' ? 'b-sell' : 'b-exp');
+      listEl.innerHTML += `
+        <div class="item-row">
+          <div>
+            <span class="badge ${badgeClass}">${r.type}</span>
+            <strong style="margin-right:6px;">${r.item}</strong>
+            <div style="font-size:0.78rem; color:#64748b; margin-top:3px;">📅 ${r.date}</div>
+          </div>
+          <div style="text-align:left;">
+            <strong>${r.amount.toFixed(1)} ريال</strong>
+            <button class="no-print" onclick="deleteRecord(${r.id})" style="display:block; margin-top:4px; background:none; border:none; color:#ef4444; font-size:0.75rem; cursor:pointer;">حذف</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function render() {
+    const dFilter = document.getElementById('filter-date').value;
+    const mFilter = document.getElementById('filter-month').value;
+
+    buildStatsAndList(records.filter(r => r.date === dFilter), 'daily-stats', 'daily-list');
+    buildStatsAndList(records.filter(r => r.date.startsWith(mFilter)), 'monthly-stats', 'monthly-list');
+  }
+
+  function exportExcel() {
+    let csv = '\uFEFFالتاريخ,النوع,البيان,المبلغ\n';
+    records.forEach(r => csv += `${r.date},${r.type},"${r.item}",${r.amount}\n`);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'حساباتي_اليومية_' + todayStr + '.csv';
+    a.click();
+  }
+
+  function backupData() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(records)], { type: 'application/json' }));
+    a.download = 'نسخة_احتياطية_حساباتي_' + todayStr + '.json';
+    a.click();
+  }
+
+  function restoreData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      records = JSON.parse(ev.target.result);
+      localStorage.setItem('smart_ledger_v1', JSON.stringify(records));
+      render();
+      alert('تمت استعادة النسخة الاحتياطية بنجاح!');
+    };
+    r.readAsText(file);
+  }
+
+  render();
+</script>
+</body>
+</html>
